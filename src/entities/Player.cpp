@@ -1,4 +1,3 @@
-
 #include "Player.h"
 
 #include <cmath>
@@ -8,13 +7,10 @@ Player::Player()
 {
     position = {640.0f, 360.0f};
     lastDirection = {1.0f, 0.0f};
-
     speed = 150.0f;
     runSpeed = 230.0f;
-
     texture = {};
     textureLoaded = false;
-
     isMoving = false;
     isRunning = false;
 }
@@ -26,6 +22,7 @@ bool Player::Load(const char* path)
 
     if (textureLoaded)
     {
+        // Mantiene nítido el pixel art
         SetTextureFilter(texture, TEXTURE_FILTER_POINT);
         TraceLog(LOG_INFO, "Atlas del protagonista cargado");
     }
@@ -50,8 +47,7 @@ void Player::Update()
 {
     float dt = GetFrameTime();
 
-    PlayerAnimationType current =
-        animation.GetCurrentAnimation();
+    PlayerAnimationType current = animation.GetCurrentAnimation();
 
     bool actionLocked =
         current == PlayerAnimationType::ATTACK_LEFT ||
@@ -60,11 +56,14 @@ void Player::Update()
         current == PlayerAnimationType::HURT ||
         current == PlayerAnimationType::FALL;
 
-    // Terminar acciones antes de aceptar otro movimiento.
-    if (actionLocked && !animation.IsFinished())
+    // Terminar la acción antes de aceptar otra
+    if (actionLocked)
     {
-        animation.Update(dt);
-        return;
+        if (!animation.IsFinished())
+        {
+            animation.Update(dt);
+            return;
+        }
     }
 
     Vector2 direction = {0.0f, 0.0f};
@@ -82,10 +81,7 @@ void Player::Update()
         direction.y -= 1.0f;
 
     isMoving = direction.x != 0.0f || direction.y != 0.0f;
-
-    isRunning =
-        IsKeyDown(KEY_LEFT_SHIFT) ||
-        IsKeyDown(KEY_RIGHT_SHIFT);
+    isRunning = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 
     // ATAQUE
     if (IsKeyPressed(KEY_SPACE))
@@ -95,7 +91,6 @@ void Player::Update()
         else
             animation.SetAnimation(PlayerAnimationType::ATTACK_RIGHT);
 
-        animation.Update(dt);
         return;
     }
 
@@ -107,7 +102,8 @@ void Player::Update()
         position.x += lastDirection.x * 100.0f;
         position.y += lastDirection.y * 100.0f;
 
-        animation.Update(dt);
+        position.x = std::clamp(position.x, 32.0f, (float)GetScreenWidth() - 32.0f);
+        position.y = std::clamp(position.y, 32.0f, (float)GetScreenHeight() - 32.0f);
         return;
     }
 
@@ -115,7 +111,6 @@ void Player::Update()
     if (IsKeyPressed(KEY_H))
     {
         animation.SetAnimation(PlayerAnimationType::HURT);
-        animation.Update(dt);
         return;
     }
 
@@ -123,7 +118,6 @@ void Player::Update()
     if (IsKeyPressed(KEY_F))
     {
         animation.SetAnimation(PlayerAnimationType::FALL);
-        animation.Update(dt);
         return;
     }
 
@@ -137,11 +131,8 @@ void Player::Update()
 
     if (isMoving)
     {
-        float length = sqrtf(
-            direction.x * direction.x +
-            direction.y * direction.y
-        );
-
+        // Normalizar para no ir más rápido en diagonal
+        float length = sqrtf(direction.x * direction.x + direction.y * direction.y);
         direction.x /= length;
         direction.y /= length;
 
@@ -152,43 +143,29 @@ void Player::Update()
         position.x += direction.x * currentSpeed * dt;
         position.y += direction.y * currentSpeed * dt;
 
-        // Seleccionar animación según orientación y velocidad.
-        if (fabsf(direction.x) > fabsf(direction.y))
+        // En diagonal (>=) se usa la animación lateral
+        if (fabsf(direction.x) >= fabsf(direction.y))
         {
-            if (direction.x > 0.0f)
-            {
-                animation.SetAnimation(
-                    isRunning
-                    ? PlayerAnimationType::RUN_RIGHT
-                    : PlayerAnimationType::WALK_RIGHT
-                );
-            }
+            if (isRunning)
+                animation.SetAnimation(PlayerAnimationType::RUN_RIGHT);
             else
-            {
-                animation.SetAnimation(
-                    isRunning
-                    ? PlayerAnimationType::RUN_LEFT
-                    : PlayerAnimationType::WALK_LEFT
-                );
-            }
+                animation.SetAnimation(PlayerAnimationType::WALK_RIGHT);
         }
         else
         {
             if (direction.y > 0.0f)
             {
-                animation.SetAnimation(
-                    isRunning
-                    ? PlayerAnimationType::RUN_DOWN
-                    : PlayerAnimationType::WALK_DOWN
-                );
+                if (isRunning)
+                    animation.SetAnimation(PlayerAnimationType::RUN_DOWN);
+                else
+                    animation.SetAnimation(PlayerAnimationType::WALK_DOWN);
             }
             else
             {
-                animation.SetAnimation(
-                    isRunning
-                    ? PlayerAnimationType::RUN_UP
-                    : PlayerAnimationType::WALK_UP
-                );
+                if (isRunning)
+                    animation.SetAnimation(PlayerAnimationType::RUN_UP);
+                else
+                    animation.SetAnimation(PlayerAnimationType::WALK_UP);
             }
         }
     }
@@ -199,18 +176,9 @@ void Player::Update()
 
     animation.Update(dt);
 
-    // Límites de pantalla.
-    position.x = std::clamp(
-        position.x,
-        32.0f,
-        (float)GetScreenWidth() - 32.0f
-    );
-
-    position.y = std::clamp(
-        position.y,
-        32.0f,
-        (float)GetScreenHeight() - 32.0f
-    );
+    // Límites de pantalla
+    position.x = std::clamp(position.x, 32.0f, (float)GetScreenWidth() - 32.0f);
+    position.y = std::clamp(position.y, 32.0f, (float)GetScreenHeight() - 32.0f);
 }
 
 void Player::Draw() const
@@ -219,31 +187,26 @@ void Player::Draw() const
     {
         Rectangle source = animation.GetSource();
 
+        // Los pies quedan en position.y + 32
         Rectangle destination = {
-            position.x - 32.0f,
-            position.y - 32.0f,
-            64.0f,
-            64.0f
+            position.x - source.width / 2.0f,
+            position.y + 32.0f - source.height,
+            source.width,
+            source.height
         };
 
-        DrawTexturePro(
-            texture,
-            source,
-            destination,
-            {0.0f, 0.0f},
-            0.0f,
-            WHITE
-        );
+        // Ancho negativo = imagen volteada (mirar a la izquierda)
+        if (lastDirection.x < 0.0f)
+        {
+            if (animation.GetCurrentAnimation() != PlayerAnimationType::IDLE)
+                source.width = -source.width;
+        }
+
+        DrawTexturePro(texture, source, destination, {0.0f, 0.0f}, 0.0f, WHITE);
     }
     else
     {
-        DrawRectangle(
-            (int)position.x - 16,
-            (int)position.y - 16,
-            32,
-            32,
-            GOLD
-        );
+        DrawRectangle((int)position.x - 16, (int)position.y - 16, 32, 32, GOLD);
     }
 }
 

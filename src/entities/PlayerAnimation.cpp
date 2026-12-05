@@ -1,173 +1,132 @@
-
 #include "PlayerAnimation.h"
+
+// Tamaño de cada celda de la hoja
+const float ANCHO_CELDA = 192.0f;
+const float ALTO_CELDA = 96.0f;
 
 PlayerAnimation::PlayerAnimation()
 {
+    // Empieza quieto: fila 0, 4 cuadros
     currentAnimation = PlayerAnimationType::IDLE;
-
     row = 0;
     firstFrame = 0;
-    frameCount = 1;
+    frameCount = 4;
     currentFrame = 0;
-
     timer = 0.0f;
-    frameDuration = 0.15f;
-
+    frameDuration = 0.25f;
     looping = true;
     finished = false;
-
-    source = {0, 0, 32, 32};
+    source = {0.0f, 0.0f, ANCHO_CELDA, ALTO_CELDA};
 }
 
 void PlayerAnimation::SetAnimation(PlayerAnimationType animation)
 {
-    // No reiniciar una animación que sigue reproduciéndose.
-    if (currentAnimation == animation && !finished)
-        return;
+    // No reiniciar una animación que sigue reproduciéndose
+    if (currentAnimation == animation)
+    {
+        if (!finished)
+            return;
+    }
 
     currentAnimation = animation;
-
+    firstFrame = 0;
     currentFrame = 0;
     timer = 0.0f;
     finished = false;
-
     looping = true;
-    frameDuration = 0.14f;
 
+    // Las filas se cuentan desde 0
     switch (animation)
     {
         case PlayerAnimationType::IDLE:
             row = 0;
-            firstFrame = 0;
-            frameCount = 1;
+            frameCount = 4;
+            frameDuration = 0.25f;
             break;
 
-        // CAMINAR
-
+        // ABAJO (de frente)
         case PlayerAnimationType::WALK_DOWN:
-            row = 0;
-            firstFrame = 0;
-            frameCount = 7;
-            frameDuration = 0.15f;
-            break;
-
-        case PlayerAnimationType::WALK_LEFT:
             row = 1;
-            firstFrame = 0;
-            frameCount = 7;
-            frameDuration = 0.15f;
+            frameCount = 4;
+            frameDuration = 0.14f;
             break;
-
-        case PlayerAnimationType::WALK_UP:
-            row = 2;
-            firstFrame = 0;
-            frameCount = 7;
-            frameDuration = 0.15f;
-            break;
-
-        case PlayerAnimationType::WALK_RIGHT:
-            row = 3;
-            firstFrame = 0;
-            frameCount = 7;
-            frameDuration = 0.15f;
-            break;
-
-        // CORRER
-        // Se reutilizan las secuencias de movimiento
-        // con una reproducción más rápida.
 
         case PlayerAnimationType::RUN_DOWN:
-            row = 0;
-            firstFrame = 0;
-            frameCount = 7;
-            frameDuration = 0.075f;
+            row = 1;
+            frameCount = 4;
+            frameDuration = 0.08f;
             break;
 
-        case PlayerAnimationType::RUN_LEFT:
-            row = 1;
-            firstFrame = 0;
+        // ARRIBA (de espaldas)
+        case PlayerAnimationType::WALK_UP:
+            row = 9;
             frameCount = 7;
-            frameDuration = 0.075f;
+            frameDuration = 0.12f;
             break;
 
         case PlayerAnimationType::RUN_UP:
-            row = 2;
-            firstFrame = 0;
+            row = 9;
             frameCount = 7;
-            frameDuration = 0.075f;
+            frameDuration = 0.07f;
             break;
 
+        // LADOS (la izquierda se voltea al dibujar)
+        case PlayerAnimationType::WALK_LEFT:
+        case PlayerAnimationType::WALK_RIGHT:
+            row = 7;
+            frameCount = 7;
+            frameDuration = 0.12f;
+            break;
+
+        case PlayerAnimationType::RUN_LEFT:
         case PlayerAnimationType::RUN_RIGHT:
-            row = 3;
-            firstFrame = 0;
+            row = 7;
             frameCount = 7;
-            frameDuration = 0.075f;
+            frameDuration = 0.07f;
             break;
-
-        // ATAQUES
 
         case PlayerAnimationType::ATTACK_LEFT:
-            row = 1;
-            firstFrame = 7;
-            frameCount = 4;
-            frameDuration = 0.11f;
-            looping = false;
-            break;
-
         case PlayerAnimationType::ATTACK_RIGHT:
-            row = 3;
-            firstFrame = 7;
-            frameCount = 4;
-            frameDuration = 0.11f;
+            row = 13;
+            frameCount = 5;
+            frameDuration = 0.10f;
             looping = false;
             break;
-
-        // DESPLAZAMIENTO RÁPIDO
 
         case PlayerAnimationType::DASH:
-            row = 2;
-            firstFrame = 7;
-            frameCount = 4;
-            frameDuration = 0.075f;
+            row = 14;
+            frameCount = 5;
+            frameDuration = 0.07f;
             looping = false;
             break;
 
-        // POSES ESPECIALES
-
         case PlayerAnimationType::CROUCH:
-            row = 5;
-            firstFrame = 2;
+            row = 15;
             frameCount = 2;
-            frameDuration = 0.20f;
+            frameDuration = 0.25f;
             break;
 
         case PlayerAnimationType::HURT:
-            row = 5;
-            firstFrame = 3;
-            frameCount = 1;
+            row = 16;
+            frameCount = 2;
+            frameDuration = 0.18f;
             looping = false;
             break;
 
         case PlayerAnimationType::FALL:
-            row = 5;
-            firstFrame = 4;
-            frameCount = 2;
-            frameDuration = 0.20f;
+            row = 17;
+            frameCount = 4;
+            frameDuration = 0.18f;
             looping = false;
             break;
     }
 
-    source = {
-        (float)(firstFrame * 32),
-        (float)(row * 32),
-        32.0f,
-        32.0f
-    };
+    source = {0.0f, row * ALTO_CELDA, ANCHO_CELDA, ALTO_CELDA};
 }
 
 void PlayerAnimation::Update(float deltaTime)
 {
-    if (finished || frameCount <= 1)
+    if (finished)
         return;
 
     timer += deltaTime;
@@ -192,8 +151,8 @@ void PlayerAnimation::Update(float deltaTime)
         }
     }
 
-    source.x = (float)((firstFrame + currentFrame) * 32);
-    source.y = (float)(row * 32);
+    source.x = (firstFrame + currentFrame) * ANCHO_CELDA;
+    source.y = row * ALTO_CELDA;
 }
 
 Rectangle PlayerAnimation::GetSource() const
