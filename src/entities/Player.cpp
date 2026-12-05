@@ -2,11 +2,16 @@
 
 #include <cmath>
 #include <algorithm>
+#include <vector>
+
+// Cuadros sueltos del reposo de frente
+static std::vector<Texture2D> reposoAbajo;
+static float tiempoReposo = 0.0f; // no avanza en pausa
 
 Player::Player()
 {
     position = {640.0f, 360.0f};
-    lastDirection = {1.0f, 0.0f};
+    lastDirection = {0.0f, 1.0f}; // empieza mirando al frente
     speed = 150.0f;
     runSpeed = 230.0f;
     texture = {};
@@ -31,6 +36,18 @@ bool Player::Load(const char* path)
         TraceLog(LOG_ERROR, "Error al cargar el atlas del protagonista");
     }
 
+    // Cargar los 8 cuadros del reposo de frente
+    for (int i = 1; i <= 8; i++)
+    {
+        Texture2D cuadro = LoadTexture(TextFormat("assets/textures/entities/player/player-idle-down%03d.png", i));
+
+        if (cuadro.id != 0)
+        {
+            SetTextureFilter(cuadro, TEXTURE_FILTER_POINT);
+            reposoAbajo.push_back(cuadro);
+        }
+    }
+
     return textureLoaded;
 }
 
@@ -41,11 +58,18 @@ void Player::Unload()
         UnloadTexture(texture);
         textureLoaded = false;
     }
+
+    for (int i = 0; i < (int)reposoAbajo.size(); i++)
+    {
+        UnloadTexture(reposoAbajo.at(i));
+    }
+    reposoAbajo.clear();
 }
 
 void Player::Update()
 {
     float dt = GetFrameTime();
+    tiempoReposo += dt;
 
     PlayerAnimationType current = animation.GetCurrentAnimation();
 
@@ -171,7 +195,18 @@ void Player::Update()
     }
     else
     {
-        animation.SetAnimation(PlayerAnimationType::IDLE);
+        // REPOSO según la última dirección
+        if (fabsf(lastDirection.x) >= fabsf(lastDirection.y))
+        {
+            animation.SetAnimation(PlayerAnimationType::IDLE_SIDE);
+        }
+        else
+        {
+            if (lastDirection.y > 0.0f)
+                animation.SetAnimation(PlayerAnimationType::IDLE);
+            else
+                animation.SetAnimation(PlayerAnimationType::IDLE_UP);
+        }
     }
 
     animation.Update(dt);
@@ -183,6 +218,30 @@ void Player::Update()
 
 void Player::Draw() const
 {
+    // Reposo de frente: usa las imágenes sueltas de 64x64
+    if (animation.GetCurrentAnimation() == PlayerAnimationType::IDLE)
+    {
+        if (!reposoAbajo.empty())
+        {
+            // Cambia de cuadro cada 0.15 segundos
+            int i = (int)(tiempoReposo / 0.15f) % (int)reposoAbajo.size();
+
+            // Agranda para igualar el tamaño de la hoja
+            const float ESCALA = 1.5f;
+
+            Rectangle origen = {0.0f, 0.0f, 64.0f, 64.0f};
+            Rectangle destino = {
+                position.x - 32.0f * ESCALA,
+                position.y + 32.0f - 62.0f * ESCALA, // 62 = base de la sombra
+                64.0f * ESCALA,
+                64.0f * ESCALA
+            };
+
+            DrawTexturePro(reposoAbajo.at(i), origen, destino, {0.0f, 0.0f}, 0.0f, WHITE);
+            return;
+        }
+    }
+
     if (textureLoaded)
     {
         Rectangle source = animation.GetSource();
@@ -198,7 +257,10 @@ void Player::Draw() const
         // Ancho negativo = imagen volteada (mirar a la izquierda)
         if (lastDirection.x < 0.0f)
         {
-            if (animation.GetCurrentAnimation() != PlayerAnimationType::IDLE)
+            PlayerAnimationType actual = animation.GetCurrentAnimation();
+
+            // Frente y espaldas no se voltean
+            if (actual != PlayerAnimationType::IDLE && actual != PlayerAnimationType::IDLE_UP)
                 source.width = -source.width;
         }
 

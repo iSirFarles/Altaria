@@ -38,8 +38,21 @@ void PlayerAnimation::SetAnimation(PlayerAnimationType animation)
     // Las filas se cuentan desde 0
     switch (animation)
     {
+        // REPOSO
         case PlayerAnimationType::IDLE:
             row = 0;
+            frameCount = 4;
+            frameDuration = 0.25f;
+            break;
+
+        case PlayerAnimationType::IDLE_UP:
+            row = 3;
+            frameCount = 4;
+            frameDuration = 0.25f;
+            break;
+
+        case PlayerAnimationType::IDLE_SIDE:
+            row = 5;
             frameCount = 4;
             frameDuration = 0.25f;
             break;
@@ -85,6 +98,7 @@ void PlayerAnimation::SetAnimation(PlayerAnimationType animation)
             frameDuration = 0.07f;
             break;
 
+        // ACCIONES
         case PlayerAnimationType::ATTACK_LEFT:
         case PlayerAnimationType::ATTACK_RIGHT:
             row = 13;

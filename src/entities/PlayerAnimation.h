@@ -1,4 +1,3 @@
-
 #pragma once
 
 #include "raylib.h"
@@ -6,6 +5,8 @@
 enum class PlayerAnimationType
 {
     IDLE,
+    IDLE_UP,
+    IDLE_SIDE,
     WALK_DOWN,
     WALK_UP,
     WALK_LEFT,
