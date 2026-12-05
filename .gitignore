@@ -1,0 +1,14 @@
+# Compilacion
+build/
+*.exe
+*.o
+*.dll
+
+# Archivos temporales
+*.log
+*.tmp
+*.bak
+
+# Sistema
+Thumbs.db
+.DS_Store
