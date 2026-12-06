@@ -4,16 +4,39 @@
 #include <algorithm>
 #include <vector>
 
-// Carpeta y nombres de los cuadros sueltos de reposo.
-// Ejemplo: assets/textures/entities/player/idle-front-01.png
 static const char* CARPETA_JUGADOR = "assets/textures/entities/player/";
-static const char* PREFIJO_FRENTE = "idle-front";
-static const char* PREFIJO_ESPALDA = "idle-back";
 static const int CUADROS_REPOSO = 8;
 
-// Cuadros sueltos del reposo (de frente y de espaldas)
 static std::vector<Texture2D> reposoFrente;
 static std::vector<Texture2D> reposoEspalda;
+static std::vector<Texture2D> reposoIzquierda;
+static std::vector<Texture2D> reposoDerecha;
+
+// Carga idle-<nombre>-01.png ... 08 desde la carpeta <nombre>
+static void CargarReposo(const char* nombre, std::vector<Texture2D>& destino)
+{
+    for (int i = 1; i <= CUADROS_REPOSO; i++)
+    {
+        Texture2D cuadro = LoadTexture(TextFormat("%s%s/idle-%s-%02d.png", CARPETA_JUGADOR, nombre, nombre, i));
+
+        if (cuadro.id != 0)
+        {
+            SetTextureFilter(cuadro, TEXTURE_FILTER_POINT);
+            destino.push_back(cuadro);
+        }
+    }
+}
+
+// Libera una lista de cuadros
+static void LiberarReposo(std::vector<Texture2D>& lista)
+{
+    for (int i = 0; i < (int)lista.size(); i++)
+    {
+        UnloadTexture(lista.at(i));
+    }
+    lista.clear();
+}
+
 static float tiempoReposo = 0.0f; // no avanza en pausa
 
 Player::Player()
@@ -44,28 +67,15 @@ bool Player::Load(const char* path)
         TraceLog(LOG_ERROR, "Error al cargar el atlas del protagonista");
     }
 
-    // Cargar los cuadros del reposo de frente y de espaldas
-    for (int i = 1; i <= CUADROS_REPOSO; i++)
-    {
-        Texture2D frente = LoadTexture(TextFormat("%s%s-%02d.png", CARPETA_JUGADOR, PREFIJO_FRENTE, i));
+    // Cargar los cuadros del reposo de las 4 direcciones
+    CargarReposo("front", reposoFrente);
+    CargarReposo("back", reposoEspalda);
+    CargarReposo("left", reposoIzquierda);
+    CargarReposo("right", reposoDerecha);
 
-        if (frente.id != 0)
-        {
-            SetTextureFilter(frente, TEXTURE_FILTER_POINT);
-            reposoFrente.push_back(frente);
-        }
-
-        Texture2D espalda = LoadTexture(TextFormat("%s%s-%02d.png", CARPETA_JUGADOR, PREFIJO_ESPALDA, i));
-
-        if (espalda.id != 0)
-        {
-            SetTextureFilter(espalda, TEXTURE_FILTER_POINT);
-            reposoEspalda.push_back(espalda);
-        }
-    }
-
-    TraceLog(LOG_INFO, "Reposo: %d cuadros de frente, %d de espaldas",
-             (int)reposoFrente.size(), (int)reposoEspalda.size());
+    TraceLog(LOG_INFO, "Reposo cargado - frente: %d, espalda: %d, izquierda: %d, derecha: %d",
+             (int)reposoFrente.size(), (int)reposoEspalda.size(),
+             (int)reposoIzquierda.size(), (int)reposoDerecha.size());
 
     return textureLoaded;
 }
@@ -78,17 +88,10 @@ void Player::Unload()
         textureLoaded = false;
     }
 
-    for (int i = 0; i < (int)reposoFrente.size(); i++)
-    {
-        UnloadTexture(reposoFrente.at(i));
-    }
-    reposoFrente.clear();
-
-    for (int i = 0; i < (int)reposoEspalda.size(); i++)
-    {
-        UnloadTexture(reposoEspalda.at(i));
-    }
-    reposoEspalda.clear();
+    LiberarReposo(reposoFrente);
+    LiberarReposo(reposoEspalda);
+    LiberarReposo(reposoIzquierda);
+    LiberarReposo(reposoDerecha);
 }
 
 void Player::Update()
@@ -243,15 +246,27 @@ void Player::Update()
 
 void Player::Draw() const
 {
-    // Reposo de frente o de espaldas: usa las imágenes sueltas de 64x64
+    // Reposo: usa las imágenes sueltas de 64x64 de cada dirección
     PlayerAnimationType tipo = animation.GetCurrentAnimation();
 
     const std::vector<Texture2D>* cuadros = nullptr;
 
     if (tipo == PlayerAnimationType::IDLE)
+    {
         cuadros = &reposoFrente;
+    }
     else if (tipo == PlayerAnimationType::IDLE_UP)
+    {
         cuadros = &reposoEspalda;
+    }
+    else if (tipo == PlayerAnimationType::IDLE_SIDE)
+    {
+        // Izquierda o derecha según hacia dónde miraba (sin voltear la imagen)
+        if (lastDirection.x < 0.0f)
+            cuadros = &reposoIzquierda;
+        else
+            cuadros = &reposoDerecha;
+    }
 
     if (cuadros != nullptr)
     {
