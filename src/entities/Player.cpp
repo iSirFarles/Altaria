@@ -4,8 +4,16 @@
 #include <algorithm>
 #include <vector>
 
-// Cuadros sueltos del reposo de frente
-static std::vector<Texture2D> reposoAbajo;
+// Carpeta y nombres de los cuadros sueltos de reposo.
+// Ejemplo: assets/textures/entities/player/idle-front-01.png
+static const char* CARPETA_JUGADOR = "assets/textures/entities/player/";
+static const char* PREFIJO_FRENTE = "idle-front";
+static const char* PREFIJO_ESPALDA = "idle-back";
+static const int CUADROS_REPOSO = 8;
+
+// Cuadros sueltos del reposo (de frente y de espaldas)
+static std::vector<Texture2D> reposoFrente;
+static std::vector<Texture2D> reposoEspalda;
 static float tiempoReposo = 0.0f; // no avanza en pausa
 
 Player::Player()
@@ -36,17 +44,28 @@ bool Player::Load(const char* path)
         TraceLog(LOG_ERROR, "Error al cargar el atlas del protagonista");
     }
 
-    // Cargar los 8 cuadros del reposo de frente
-    for (int i = 1; i <= 8; i++)
+    // Cargar los cuadros del reposo de frente y de espaldas
+    for (int i = 1; i <= CUADROS_REPOSO; i++)
     {
-        Texture2D cuadro = LoadTexture(TextFormat("assets/textures/entities/player/player-idle-down%03d.png", i));
+        Texture2D frente = LoadTexture(TextFormat("%s%s-%02d.png", CARPETA_JUGADOR, PREFIJO_FRENTE, i));
 
-        if (cuadro.id != 0)
+        if (frente.id != 0)
         {
-            SetTextureFilter(cuadro, TEXTURE_FILTER_POINT);
-            reposoAbajo.push_back(cuadro);
+            SetTextureFilter(frente, TEXTURE_FILTER_POINT);
+            reposoFrente.push_back(frente);
+        }
+
+        Texture2D espalda = LoadTexture(TextFormat("%s%s-%02d.png", CARPETA_JUGADOR, PREFIJO_ESPALDA, i));
+
+        if (espalda.id != 0)
+        {
+            SetTextureFilter(espalda, TEXTURE_FILTER_POINT);
+            reposoEspalda.push_back(espalda);
         }
     }
+
+    TraceLog(LOG_INFO, "Reposo: %d cuadros de frente, %d de espaldas",
+             (int)reposoFrente.size(), (int)reposoEspalda.size());
 
     return textureLoaded;
 }
@@ -59,11 +78,17 @@ void Player::Unload()
         textureLoaded = false;
     }
 
-    for (int i = 0; i < (int)reposoAbajo.size(); i++)
+    for (int i = 0; i < (int)reposoFrente.size(); i++)
     {
-        UnloadTexture(reposoAbajo.at(i));
+        UnloadTexture(reposoFrente.at(i));
     }
-    reposoAbajo.clear();
+    reposoFrente.clear();
+
+    for (int i = 0; i < (int)reposoEspalda.size(); i++)
+    {
+        UnloadTexture(reposoEspalda.at(i));
+    }
+    reposoEspalda.clear();
 }
 
 void Player::Update()
@@ -218,13 +243,22 @@ void Player::Update()
 
 void Player::Draw() const
 {
-    // Reposo de frente: usa las imágenes sueltas de 64x64
-    if (animation.GetCurrentAnimation() == PlayerAnimationType::IDLE)
+    // Reposo de frente o de espaldas: usa las imágenes sueltas de 64x64
+    PlayerAnimationType tipo = animation.GetCurrentAnimation();
+
+    const std::vector<Texture2D>* cuadros = nullptr;
+
+    if (tipo == PlayerAnimationType::IDLE)
+        cuadros = &reposoFrente;
+    else if (tipo == PlayerAnimationType::IDLE_UP)
+        cuadros = &reposoEspalda;
+
+    if (cuadros != nullptr)
     {
-        if (!reposoAbajo.empty())
+        if (!cuadros->empty())
         {
             // Cambia de cuadro cada 0.15 segundos
-            int i = (int)(tiempoReposo / 0.15f) % (int)reposoAbajo.size();
+            int i = (int)(tiempoReposo / 0.15f) % (int)cuadros->size();
 
             // Agranda para igualar el tamaño de la hoja
             const float ESCALA = 1.5f;
@@ -237,7 +271,7 @@ void Player::Draw() const
                 64.0f * ESCALA
             };
 
-            DrawTexturePro(reposoAbajo.at(i), origen, destino, {0.0f, 0.0f}, 0.0f, WHITE);
+            DrawTexturePro(cuadros->at(i), origen, destino, {0.0f, 0.0f}, 0.0f, WHITE);
             return;
         }
     }
