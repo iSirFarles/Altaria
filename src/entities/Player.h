@@ -4,27 +4,36 @@
 #include "raylib.h"
 #include "PlayerAnimation.h"
 
+#include <array>
+
 class Player
 {
 private:
+    static constexpr int IDLE_FRAME_COUNT = 8;
+
     Vector2 position;
     Vector2 lastDirection;
 
     float speed;
     float runSpeed;
 
-    Texture2D texture;
-    bool textureLoaded;
+    std::array<Texture2D, IDLE_FRAME_COUNT> idleFront;
+    std::array<Texture2D, IDLE_FRAME_COUNT> idleBack;
+    std::array<Texture2D, IDLE_FRAME_COUNT> idleLeft;
+    std::array<Texture2D, IDLE_FRAME_COUNT> idleRight;
+
+    int idleFrontCount;
+    int idleBackCount;
+    int idleLeftCount;
+    int idleRightCount;
+    float idleTimer;
 
     PlayerAnimation animation;
-
-    bool isMoving;
-    bool isRunning;
 
 public:
     Player();
 
-    bool Load(const char* path);
+    bool Load();
     void Unload();
 
     void Update();

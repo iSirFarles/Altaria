@@ -2,42 +2,43 @@
 
 #include <cmath>
 #include <algorithm>
-#include <vector>
 
 static const char* CARPETA_JUGADOR = "assets/textures/entities/player/";
-static const int CUADROS_REPOSO = 8;
 
-static std::vector<Texture2D> reposoFrente;
-static std::vector<Texture2D> reposoEspalda;
-static std::vector<Texture2D> reposoIzquierda;
-static std::vector<Texture2D> reposoDerecha;
-
-// Carga idle-<nombre>-01.png ... 08 desde la carpeta <nombre>
-static void CargarReposo(const char* nombre, std::vector<Texture2D>& destino)
+static int CargarReposo(
+    const char* nombre,
+    std::array<Texture2D, 8>& destino
+)
 {
-    for (int i = 1; i <= CUADROS_REPOSO; i++)
+    int cargados = 0;
+
+    for (int i = 1; i <= static_cast<int>(destino.size()); i++)
     {
         Texture2D cuadro = LoadTexture(TextFormat("%s%s/idle-%s-%02d.png", CARPETA_JUGADOR, nombre, nombre, i));
 
         if (cuadro.id != 0)
         {
             SetTextureFilter(cuadro, TEXTURE_FILTER_POINT);
-            destino.push_back(cuadro);
+            destino[cargados++] = cuadro;
         }
     }
+
+    return cargados;
 }
 
-// Libera una lista de cuadros
-static void LiberarReposo(std::vector<Texture2D>& lista)
+static void LiberarReposo(
+    std::array<Texture2D, 8>& cuadros,
+    int& cantidad
+)
 {
-    for (int i = 0; i < (int)lista.size(); i++)
+    for (int i = 0; i < cantidad; i++)
     {
-        UnloadTexture(lista.at(i));
+        UnloadTexture(cuadros[i]);
+        cuadros[i] = {};
     }
-    lista.clear();
-}
 
-static float tiempoReposo = 0.0f; // no avanza en pausa
+    cantidad = 0;
+}
 
 Player::Player()
 {
@@ -45,59 +46,50 @@ Player::Player()
     lastDirection = {0.0f, 1.0f}; // empieza mirando al frente
     speed = 150.0f;
     runSpeed = 230.0f;
-    texture = {};
-    textureLoaded = false;
-    isMoving = false;
-    isRunning = false;
+    idleFront = {};
+    idleBack = {};
+    idleLeft = {};
+    idleRight = {};
+    idleFrontCount = 0;
+    idleBackCount = 0;
+    idleLeftCount = 0;
+    idleRightCount = 0;
+    idleTimer = 0.0f;
 }
 
-bool Player::Load(const char* path)
+bool Player::Load()
 {
-    texture = LoadTexture(path);
-    textureLoaded = texture.id != 0;
-
-    if (textureLoaded)
-    {
-        // Mantiene nítido el pixel art
-        SetTextureFilter(texture, TEXTURE_FILTER_POINT);
-        TraceLog(LOG_INFO, "Atlas del protagonista cargado");
-    }
-    else
-    {
-        TraceLog(LOG_ERROR, "Error al cargar el atlas del protagonista");
-    }
+    Unload();
 
     // Cargar los cuadros del reposo de las 4 direcciones
-    CargarReposo("front", reposoFrente);
-    CargarReposo("back", reposoEspalda);
-    CargarReposo("left", reposoIzquierda);
-    CargarReposo("right", reposoDerecha);
+    idleFrontCount = CargarReposo("front", idleFront);
+    idleBackCount = CargarReposo("back", idleBack);
+    idleLeftCount = CargarReposo("left", idleLeft);
+    idleRightCount = CargarReposo("right", idleRight);
+    idleTimer = 0.0f;
 
     TraceLog(LOG_INFO, "Reposo cargado - frente: %d, espalda: %d, izquierda: %d, derecha: %d",
-             (int)reposoFrente.size(), (int)reposoEspalda.size(),
-             (int)reposoIzquierda.size(), (int)reposoDerecha.size());
+             idleFrontCount, idleBackCount, idleLeftCount, idleRightCount);
 
-    return textureLoaded;
+    return
+        idleFrontCount > 0 ||
+        idleBackCount > 0 ||
+        idleLeftCount > 0 ||
+        idleRightCount > 0;
 }
 
 void Player::Unload()
 {
-    if (textureLoaded)
-    {
-        UnloadTexture(texture);
-        textureLoaded = false;
-    }
-
-    LiberarReposo(reposoFrente);
-    LiberarReposo(reposoEspalda);
-    LiberarReposo(reposoIzquierda);
-    LiberarReposo(reposoDerecha);
+    LiberarReposo(idleFront, idleFrontCount);
+    LiberarReposo(idleBack, idleBackCount);
+    LiberarReposo(idleLeft, idleLeftCount);
+    LiberarReposo(idleRight, idleRightCount);
 }
 
 void Player::Update()
 {
     float dt = GetFrameTime();
-    tiempoReposo += dt;
+    idleTimer += dt;
 
     PlayerAnimationType current = animation.GetCurrentAnimation();
 
@@ -132,8 +124,8 @@ void Player::Update()
     if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))
         direction.y -= 1.0f;
 
-    isMoving = direction.x != 0.0f || direction.y != 0.0f;
-    isRunning = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
+    const bool isMoving = direction.x != 0.0f || direction.y != 0.0f;
+    const bool isRunning = IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT);
 
     // ATAQUE
     if (IsKeyPressed(KEY_SPACE))
@@ -156,28 +148,6 @@ void Player::Update()
 
         position.x = std::clamp(position.x, 32.0f, (float)GetScreenWidth() - 32.0f);
         position.y = std::clamp(position.y, 32.0f, (float)GetScreenHeight() - 32.0f);
-        return;
-    }
-
-    // DAÑO DE PRUEBA
-    if (IsKeyPressed(KEY_H))
-    {
-        animation.SetAnimation(PlayerAnimationType::HURT);
-        return;
-    }
-
-    // CAÍDA DE PRUEBA
-    if (IsKeyPressed(KEY_F))
-    {
-        animation.SetAnimation(PlayerAnimationType::FALL);
-        return;
-    }
-
-    // AGACHARSE
-    if (IsKeyDown(KEY_LEFT_CONTROL))
-    {
-        animation.SetAnimation(PlayerAnimationType::CROUCH);
-        animation.Update(dt);
         return;
     }
 
@@ -246,79 +216,54 @@ void Player::Update()
 
 void Player::Draw() const
 {
-    // Reposo: usa las imágenes sueltas de 64x64 de cada dirección
-    PlayerAnimationType tipo = animation.GetCurrentAnimation();
+    const std::array<Texture2D, IDLE_FRAME_COUNT>* cuadros = nullptr;
+    int cantidadCuadros = 0;
 
-    const std::vector<Texture2D>* cuadros = nullptr;
-
-    if (tipo == PlayerAnimationType::IDLE)
+    if (fabsf(lastDirection.x) >= fabsf(lastDirection.y))
     {
-        cuadros = &reposoFrente;
-    }
-    else if (tipo == PlayerAnimationType::IDLE_UP)
-    {
-        cuadros = &reposoEspalda;
-    }
-    else if (tipo == PlayerAnimationType::IDLE_SIDE)
-    {
-        // Izquierda o derecha según hacia dónde miraba (sin voltear la imagen)
         if (lastDirection.x < 0.0f)
-            cuadros = &reposoIzquierda;
+        {
+            cuadros = &idleLeft;
+            cantidadCuadros = idleLeftCount;
+        }
         else
-            cuadros = &reposoDerecha;
-    }
-
-    if (cuadros != nullptr)
-    {
-        if (!cuadros->empty())
         {
-            // Cambia de cuadro cada 0.15 segundos
-            int i = (int)(tiempoReposo / 0.15f) % (int)cuadros->size();
-
-            // Agranda para igualar el tamaño de la hoja
-            const float ESCALA = 1.5f;
-
-            Rectangle origen = {0.0f, 0.0f, 64.0f, 64.0f};
-            Rectangle destino = {
-                position.x - 32.0f * ESCALA,
-                position.y + 32.0f - 62.0f * ESCALA, // 62 = base de la sombra
-                64.0f * ESCALA,
-                64.0f * ESCALA
-            };
-
-            DrawTexturePro(cuadros->at(i), origen, destino, {0.0f, 0.0f}, 0.0f, WHITE);
-            return;
+            cuadros = &idleRight;
+            cantidadCuadros = idleRightCount;
         }
     }
-
-    if (textureLoaded)
+    else if (lastDirection.y < 0.0f)
     {
-        Rectangle source = animation.GetSource();
-
-        // Los pies quedan en position.y + 32
-        Rectangle destination = {
-            position.x - source.width / 2.0f,
-            position.y + 32.0f - source.height,
-            source.width,
-            source.height
-        };
-
-        // Ancho negativo = imagen volteada (mirar a la izquierda)
-        if (lastDirection.x < 0.0f)
-        {
-            PlayerAnimationType actual = animation.GetCurrentAnimation();
-
-            // Frente y espaldas no se voltean
-            if (actual != PlayerAnimationType::IDLE && actual != PlayerAnimationType::IDLE_UP)
-                source.width = -source.width;
-        }
-
-        DrawTexturePro(texture, source, destination, {0.0f, 0.0f}, 0.0f, WHITE);
+        cuadros = &idleBack;
+        cantidadCuadros = idleBackCount;
     }
     else
     {
-        DrawRectangle((int)position.x - 16, (int)position.y - 16, 32, 32, GOLD);
+        cuadros = &idleFront;
+        cantidadCuadros = idleFrontCount;
     }
+
+    if (cuadros != nullptr && cantidadCuadros > 0)
+    {
+        // Cambia de cuadro cada 0.15 segundos
+        int i = (int)(idleTimer / 0.15f) % cantidadCuadros;
+
+        // Agranda para igualar el tamaño de la hoja
+        const float ESCALA = 1.5f;
+
+        Rectangle origen = {0.0f, 0.0f, 64.0f, 64.0f};
+        Rectangle destino = {
+            position.x - 32.0f * ESCALA,
+            position.y + 32.0f - 62.0f * ESCALA, // 62 = base de la sombra
+            64.0f * ESCALA,
+            64.0f * ESCALA
+        };
+
+        DrawTexturePro((*cuadros)[i], origen, destino, {0.0f, 0.0f}, 0.0f, WHITE);
+        return;
+    }
+
+    DrawRectangle((int)position.x - 16, (int)position.y - 16, 32, 32, GOLD);
 }
 
 Vector2 Player::GetPosition() const

@@ -80,7 +80,10 @@ void Game::Initialize()
     loadingScreen.Draw(titleBackground, backgroundLoaded);
 
     // CARGAR SPRITE DEL PROTAGONISTA
-    player.Load("assets/textures/entities/player/player.png");
+    if (!player.Load())
+    {
+        TraceLog(LOG_ERROR, "No se pudieron cargar los fotogramas del protagonista");
+    }
 
     loadingScreen.CompleteTask("Protagonista preparado");
     loadingScreen.Draw(titleBackground, backgroundLoaded);

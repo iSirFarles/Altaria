@@ -1,7 +1,5 @@
 #pragma once
 
-#include "raylib.h"
-
 enum class PlayerAnimationType
 {
     IDLE,
@@ -18,7 +16,6 @@ enum class PlayerAnimationType
     ATTACK_LEFT,
     ATTACK_RIGHT,
     DASH,
-    CROUCH,
     HURT,
     FALL
 };
@@ -26,17 +23,10 @@ enum class PlayerAnimationType
 class PlayerAnimation
 {
 private:
-    Rectangle source;
-
     PlayerAnimationType currentAnimation;
 
-    int row;
-    int firstFrame;
-    int frameCount;
-    int currentFrame;
-
     float timer;
-    float frameDuration;
+    float duration;
 
     bool looping;
     bool finished;
@@ -46,8 +36,6 @@ public:
 
     void SetAnimation(PlayerAnimationType animation);
     void Update(float deltaTime);
-
-    Rectangle GetSource() const;
 
     bool IsFinished() const;
     PlayerAnimationType GetCurrentAnimation() const;
