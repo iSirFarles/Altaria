@@ -112,3 +112,12 @@ PlayerAnimationType PlayerAnimation::GetCurrentAnimation() const
 {
     return currentAnimation;
 }
+
+int PlayerAnimation::GetCurrentFrame(int frameCount) const
+{
+    if (frameCount <= 1 || duration <= 0.0f)
+        return 0;
+
+    const int frame = static_cast<int>((timer / duration) * frameCount);
+    return frame < frameCount ? frame : frameCount - 1;
+}

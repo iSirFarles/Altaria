@@ -16,6 +16,17 @@ private:
 
     bool running;
     GameState currentState;
+    int loadingStep;
+    GameState settingsReturnState;
+    int settingsSelectedOption;
+    int pauseSelectedOption;
+    bool english;
+    float masterVolume;
+    bool audioDeviceLoaded;
+    bool showingControlsPage;
+    bool waitingForControlKey;
+    bool controlBindingConflict;
+    int controlSelectedAction;
 
     // =====================================
     // SISTEMAS
@@ -34,7 +45,6 @@ private:
     // RECURSOS
     // =====================================
 
-    Texture2D titleBackground = {};
     Font titleFont = {};
     Font bodyFont = {};
 
@@ -42,7 +52,6 @@ private:
     // CONTROL DE RECURSOS
     // =====================================
 
-    bool backgroundLoaded = false;
     bool titleFontLoaded = false;
     bool bodyFontLoaded = false;
 
@@ -55,7 +64,12 @@ public:
 
     void Initialize();
     void Update();
+    void UpdateSettings();
+    void UpdateControlBindings();
+    void LoadSettings();
+    void SaveSettings() const;
     void Draw();
+    void DrawSettings();
     void Shutdown();
     void Run();
 

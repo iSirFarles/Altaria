@@ -39,4 +39,5 @@ public:
 
     bool IsFinished() const;
     PlayerAnimationType GetCurrentAnimation() const;
+    int GetCurrentFrame(int frameCount) const;
 };

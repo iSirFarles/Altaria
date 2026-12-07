@@ -3,8 +3,9 @@
 
 enum class GameState
 {
-    TITLE,
+    LOADING,
     MENU,
+    SETTINGS,
     PLAYING,
     PAUSED,
     EXIT

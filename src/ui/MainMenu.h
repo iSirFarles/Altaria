@@ -9,32 +9,39 @@ private:
     static constexpr int OPTION_COUNT = 4;
 
     const char* options[OPTION_COUNT] = {
-        "Nueva partida",
-        "Continuar",
-        "Ajustes",
-        "Salir"
+        "NUEVA PARTIDA",
+        "CONTINUAR",
+        "AJUSTES",
+        "SALIR"
+    };
+
+    const char* descriptions[OPTION_COUNT] = {
+        "Comienza una nueva aventura",
+        "Partidas guardadas: pronto",
+        "Personaliza tu experiencia",
+        "Cierra el juego"
     };
 
     int selectedOption;
-
-    Rectangle optionBounds[OPTION_COUNT];
-
-    // Animaciones de cada opcion
     float optionAnimation[OPTION_COUNT];
-
-    // Detectar el inicio de un toque
     bool touchWasDown;
+    Texture2D background;
+    bool backgroundLoaded;
+
+    Rectangle GetOptionBounds(int index) const;
 
 public:
     MainMenu();
 
-    // Devuelve -1 si no se selecciono nada
-    // Devuelve 0, 1, 2 o 3 al seleccionar una opcion
-    int Update(Font bodyFont);
+    bool Load();
+    void Unload();
+
+    int Update();
 
     void Draw(
         Font titleFont,
-        Font bodyFont
+        Font bodyFont,
+        bool english
     ) const;
 
     int GetSelectedOption() const;
