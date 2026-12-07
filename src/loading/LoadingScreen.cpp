@@ -2,6 +2,20 @@
 #include "LoadingScreen.h"
 #include "raylib.h"
 
+static void DrawTipColumn(
+    int x,
+    int y,
+    const char* heading,
+    const char* firstLine,
+    const char* secondLine,
+    Color headingColor
+)
+{
+    DrawText(heading, x, y, 22, headingColor);
+    DrawText(firstLine, x, y + 32, 18, RAYWHITE);
+    DrawText(secondLine, x, y + 56, 18, LIGHTGRAY);
+}
+
 LoadingScreen::LoadingScreen()
 {
     totalTasks = 0;
@@ -187,33 +201,18 @@ void LoadingScreen::Draw(
         );
     }
 
-    // Oscurecer el paisaje para mejorar la lectura
+    // Mantener visible la ilustracion y mejorar el contraste del texto.
     DrawRectangle(
         0,
         0,
         screenWidth,
         screenHeight,
-        Fade(BLACK, 0.62f)
+        Fade(BLACK, 0.7f)
     );
 
     const char* title = "ALTARIA";
-    const int titleSize = 66;
-
-    DrawText(
-        title,
-        100,
-        75,
-        titleSize,
-        GOLD
-    );
-
-    DrawText(
-        "EL MUNDO DESPIERTA",
-        105,
-        148,
-        22,
-        RAYWHITE
-    );
+    DrawText(title, 100, 75, 70, GOLD);
+    DrawText("EL MUNDO DESPIERTA", 105, 152, 24, RAYWHITE);
 
     DrawLine(105, 185, 345, 185, Fade(GOLD, 0.8f));
 
@@ -221,19 +220,15 @@ void LoadingScreen::Draw(
     const int panelHeight = 232;
     const int panelX = (screenWidth - panelWidth) / 2;
     const int panelY = screenHeight - panelHeight - 38;
+    const Rectangle panelBounds = {
+        (float)panelX,
+        (float)panelY,
+        (float)panelWidth,
+        (float)panelHeight
+    };
 
-    DrawRectangleRounded(
-        {(float)panelX, (float)panelY, (float)panelWidth, (float)panelHeight},
-        0.08f,
-        10,
-        Fade({12, 16, 29, 255}, 0.92f)
-    );
-    DrawRectangleRoundedLines(
-        {(float)panelX, (float)panelY, (float)panelWidth, (float)panelHeight},
-        0.08f,
-        10,
-        Fade(GOLD, 0.7f)
-    );
+    DrawRectangleRounded(panelBounds, 0.08f, 10, Fade({12, 16, 29, 255}, 0.96f));
+    DrawRectangleRoundedLines(panelBounds, 0.08f, 10, Fade(GOLD, 0.8f));
 
     const int columnWidth = (panelWidth - 80) / 3;
     const int firstColumnX = panelX + 30;
@@ -241,34 +236,41 @@ void LoadingScreen::Draw(
     const int thirdColumnX = secondColumnX + columnWidth;
     const int tipY = panelY + 27;
 
-    DrawText("VIDA", firstColumnX, tipY, 20, RED);
-    DrawText("Mejorala con objetos", firstColumnX, tipY + 30, 17, RAYWHITE);
-    DrawText("para aumentar tu salud.", firstColumnX, tipY + 53, 17, LIGHTGRAY);
-
-    DrawText("ESTAMINA", secondColumnX, tipY, 20, LIME);
-    DrawText("SHIFT te permite correr.", secondColumnX, tipY + 30, 17, RAYWHITE);
-    DrawText("Descansa para recuperarla.", secondColumnX, tipY + 53, 17, LIGHTGRAY);
-
-    DrawText("DEFENSA", thirdColumnX, tipY, 20, SKYBLUE);
-    DrawText("Reduce el dano recibido.", thirdColumnX, tipY + 30, 17, RAYWHITE);
-    DrawText("Mejorala con tu equipo.", thirdColumnX, tipY + 53, 17, LIGHTGRAY);
+    DrawTipColumn(
+        firstColumnX,
+        tipY,
+        "VIDA",
+        "Mejorala con objetos",
+        "para aumentar tu salud.",
+        RED
+    );
+    DrawTipColumn(
+        secondColumnX,
+        tipY,
+        "ESTAMINA",
+        "SHIFT te permite correr.",
+        "Descansa para recuperarla.",
+        LIME
+    );
+    DrawTipColumn(
+        thirdColumnX,
+        tipY,
+        "DEFENSA",
+        "Reduce el dano recibido.",
+        "Mejorala con tu equipo.",
+        SKYBLUE
+    );
 
     const int barX = panelX + 30;
     const int barWidth = panelWidth - 60;
     const int barY = panelY + 157;
-    const int barHeight = 16;
+    const int barHeight = 18;
 
-    DrawText("CARGANDO", barX, barY - 29, 16, GOLD);
-    DrawText(
-        currentTask,
-        barX + 110,
-        barY - 29,
-        16,
-        LIGHTGRAY
-    );
+    DrawText("CARGANDO", barX, barY - 30, 18, GOLD);
+    DrawText(currentTask, barX + 125, barY - 30, 18, RAYWHITE);
 
     const char* progressText = TextFormat("%d%%", (int)(progress * 100));
-    const int progressTextWidth = MeasureText(progressText, 18);
+    const int progressTextWidth = MeasureText(progressText, 20);
 
     DrawRectangle(barX, barY, barWidth, barHeight, Fade(DARKGRAY, 0.9f));
     DrawRectangle(
@@ -279,14 +281,13 @@ void LoadingScreen::Draw(
         GOLD
     );
     DrawRectangleLines(barX, barY, barWidth, barHeight, RAYWHITE);
-    DrawText(progressText, barX + barWidth - progressTextWidth, barY + 22, 18, GOLD);
-
     DrawText(
-        "VALLE DE LAS CENIZAS",
-        100,
-        screenHeight - 32,
-        18,
-        LIGHTGRAY
+        progressText,
+        barX + barWidth - progressTextWidth,
+        barY + 22,
+        20,
+        GOLD
     );
 
+    DrawText("VALLE DE LAS CENIZAS", 100, screenHeight - 32, 18, RAYWHITE);
 }
